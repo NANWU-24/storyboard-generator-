@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRAMECUT · 分镜生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #faf8f5;
+    --bg2:      #f3f0eb;
+    --bg3:      #ece8e1;
+    --white:    #ffffff;
+    --border:   #e2ddd6;
+    --border2:  #c8bfb0;
+    --ink:      #1c1a17;
+    --ink2:     #4a453e;
+    --ink3:     #8a8278;
+    --accent:   #e05c3a;
+    --accent2:  #c44828;
+    --blue:     #3a5ce0;
+    --blue2:    #2844c4;
+    --green:    #2a8a58;
+    --red:      #d03030;
+    --radius:   10px;
+    --shadow:   0 2px 12px rgba(28,26,23,0.08);
+    --shadow2:  0 4px 24px rgba(28,26,23,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--white);
+    border-bottom: 1.5px solid var(--border);
+    padding: 0 36px;
+    height: 64px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  .logo {
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  .logo-mark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px; letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+  .logo-slash { color: var(--border2); font-weight: 300; }
+  .logo-sub {
+    font-size: 13px; font-weight: 400;
+    color: var(--ink3); letter-spacing: 0.3px;
+  }
+  .badge-free {
+    background: #edf7f1;
+    border: 1px solid #b8dfc8;
+    color: var(--green);
+    font-size: 12px; font-weight: 500;
+    padding: 4px 12px; border-radius: 20px;
+    font-family: 'DM Mono', monospace; letter-spacing: 0.3px;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    background: var(--white);
+    border-bottom: 1.5px solid var(--border);
+    padding: 0 36px;
+    display: flex; gap: 0;
+  }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500;
+    color: var(--ink3);
+    padding: 14px 22px;
+    border-bottom: 2.5px solid transparent;
+    transition: all .2s;
+    position: relative; top: 1.5px;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--ink2); }
+  .tab-count {
+    background: var(--accent);
+    color: white;
+    font-size: 10px; font-weight: 600;
+    padding: 1px 6px; border-radius: 10px;
+    margin-left: 6px; vertical-align: middle;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── LAYOUT ── */
+  .main { max-width: 1200px; margin: 0 auto; padding: 32px 28px 80px; }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 28px; align-items: start;
+  }
+  @media(max-width:800px){ .input-grid { grid-template-columns: 1fr; } }
+
+  /* ── LABELS ── */
+  .label {
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--ink3); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  /* ── TEXTAREA ── */
+  textarea {
+    width: 100%;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; line-height: 1.9;
+    padding: 18px 20px;
+    resize: vertical; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    min-height: 360px;
+    box-shadow: var(--shadow);
+  }
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(224,92,58,0.1);
+  }
+  textarea::placeholder { color: var(--ink3); line-height: 1.9; }
+
+  /* ── CHIPS ── */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip {
+    padding: 7px 16px; border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--white);
+    color: var(--ink3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 400;
+    cursor: pointer; transition: all .15s;
+    box-shadow: 0 1px 3px rgba(28,26,23,0.05);
+  }
+  .chip:hover { border-color: var(--border2); color: var(--ink); }
+  .chip.active {
+    border-color: var(--accent);
+    background: #fff4f1;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    background: var(--accent);
+    border: none; border-radius: var(--radius);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 600;
+    padding: 14px 32px; letter-spacing: 0.2px;
+    cursor: pointer; width: 100%;
+    transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    box-shadow: 0 3px 12px rgba(224,92,58,0.3);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent2);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(224,92,58,0.35);
+  }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .btn-outline {
+    background: var(--white);
+    border: 1.5px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--ink2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500;
+    padding: 8px 18px; cursor: pointer; transition: all .2s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: #fff4f1; }
+
+  .btn-blue {
+    background: var(--accent);
+    border: none; border-radius: 8px;
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 600;
+    padding: 8px 18px; cursor: pointer; transition: all .15s;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(224,92,58,0.25);
+  }
+  .btn-blue:hover:not(:disabled) { background: var(--accent2); }
+  .btn-blue:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ── UPLOAD ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 28px 16px; text-align: center;
+    cursor: pointer; transition: all .2s;
+    background: var(--bg);
+  }
+  .upload-zone:hover, .upload-zone.over {
+    border-color: var(--accent);
+    background: #fff4f1;
+  }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; opacity: .4; }
+  .upload-label { font-size: 13px; color: var(--ink2); font-weight: 500; }
+  .upload-sub { font-size: 12px; color: var(--ink3); margin-top: 4px; line-height: 1.5; }
+
+  .ref-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .ref-thumb { position: relative; }
+  .ref-thumb img {
+    width: 68px; height: 68px; object-fit: cover;
+    border-radius: 8px; border: 1.5px solid var(--border);
+    display: block;
+  }
+  .ref-del {
+    position: absolute; top: -6px; right: -6px;
+    width: 18px; height: 18px;
+    background: var(--red); border: none; border-radius: 50%;
+    color: white; font-size: 11px; font-weight: bold;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── TIPS ── */
+  .tips-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .tip-row {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 5px 0; border-bottom: 1px solid var(--bg3);
+  }
+  .tip-row:last-child { border-bottom: none; }
+  .tip-num {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    color: var(--accent); font-weight: 500; flex-shrink: 0; margin-top: 2px;
+  }
+  .tip-text { font-size: 12px; color: var(--ink3); line-height: 1.6; }
+
+  /* ── ERROR ── */
+  .err {
+    background: #fef2f0;
+    border: 1.5px solid #f5c5bc;
+    border-radius: var(--radius);
+    color: var(--red); font-size: 13px;
+    padding: 10px 16px; margin-top: 12px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    height: 3px; background: var(--bg3);
+    border-radius: 2px; overflow: hidden; margin-top: 10px;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, var(--accent), #f07a5a);
+    border-radius: 2px; transition: width .4s;
+  }
+
+  /* ── STORYBOARD TOOLBAR ── */
+  .sb-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px; margin-bottom: 24px;
+    box-shadow: var(--shadow);
+    flex-wrap: wrap; gap: 12px;
+  }
+  .sb-stat { font-size: 13px; color: var(--ink3); }
+  .sb-stat strong { color: var(--ink); font-weight: 600; }
+
+  /* ── SHOT CARD ── */
+  .shot-card {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: box-shadow .2s, border-color .2s;
+  }
+  .shot-card:hover {
+    border-color: var(--border2);
+    box-shadow: var(--shadow2);
+  }
+  .shot-inner {
+    display: grid;
+    grid-template-columns: 52px 400px 1fr;
+    min-height: 230px;
+  }
+  @media(max-width:900px){ .shot-inner { grid-template-columns: 52px 1fr; } }
+  @media(max-width:600px){ .shot-inner { grid-template-columns: 1fr; } .shot-num-col { display:none; } }
+
+  .shot-num-col {
+    background: var(--bg2);
+    border-right: 1.5px solid var(--border);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 16px 6px; gap: 5px;
+  }
+  .shot-num-label {
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--ink3); font-weight: 500;
+    font-family: 'DM Mono', monospace;
+  }
+  .shot-num-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px; color: var(--accent); line-height: 1;
+  }
+  .shot-dur {
+    font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink3);
+  }
+
+  /* ── IMAGE FRAME ── */
+  .img-frame {
+    aspect-ratio: 16/9; width: 400px;
+    background: var(--bg2); overflow: hidden; position: relative;
+    border-right: 1.5px solid var(--border);
+    flex-shrink: 0; cursor: pointer;
+  }
+  @media(max-width:900px){ .img-frame { width: 100%; } }
+  .img-frame img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .3s;
+  }
+  .img-frame:hover img { transform: scale(1.04); }
+
+  .img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px;
+  }
+  .img-ph-icon { font-size: 28px; opacity: .25; }
+  .img-ph-text {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--ink3); font-weight: 500;
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, var(--bg2) 0%, #ede8df 50%, var(--bg2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s infinite;
+  }
+  @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+
+  .spin {
+    width: 26px; height: 26px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── SHOT DETAILS ── */
+  .shot-details {
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .detail-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--ink3); margin-bottom: 4px;
+  }
+  .scene-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px; color: var(--ink); line-height: 1.4;
+  }
+  .dialogue-box {
+    background: #fff8f0;
+    border-left: 3px solid #f5c49a;
+    border-radius: 0 6px 6px 0;
+    padding: 8px 12px;
+  }
+  .dialogue-text {
+    font-style: italic; font-size: 13px;
+    color: var(--ink2); line-height: 1.7;
+  }
+
+  /* ── ANGLES ── */
+  .angle-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .angle-btn {
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 6px; cursor: pointer;
+    color: var(--ink3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 400;
+    padding: 4px 11px; transition: all .15s;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .angle-btn:hover { border-color: var(--border2); color: var(--ink); background: var(--white); }
+  .angle-btn.active {
+    border-color: var(--accent);
+    background: #fff4f1;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .shot-footer {
+    display: flex; gap: 8px; margin-top: auto;
+    padding-top: 12px; border-top: 1.5px solid var(--bg3);
+    flex-wrap: wrap;
+  }
+
+  /* ── EMPTY ── */
+  .empty {
+    text-align: center; padding: 100px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+  }
+  .empty-icon {
+    font-family: 'DM Serif Display', serif;
+    font-size: 48px; color: var(--border2); opacity: .5;
+  }
+  .empty-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px; color: var(--ink3);
+  }
+  .empty-sub { font-size: 14px; color: var(--ink3); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--white);
+    border-radius: var(--radius); padding: 12px 24px;
+    font-size: 13px; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s; z-index: 1000; white-space: nowrap;
+    box-shadow: var(--shadow2);
+  }
+  #toast.show { opacity: 1; }
+
+  .fade-in { animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+  .divider {
+    height: 1.5px; background: var(--border);
+    margin: 20px 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <span class="logo-mark">Framecut</span>
+    <span class="logo-slash">/</span>
+    <span class="logo-sub">AI 分镜生成器</span>
+  </div>
+  <span class="badge-free">✓ 完全免费 · 无需登录</span>
+</header>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" id="tab-input" onclick="switchTab('input')">剧本输入</button>
+  <button class="tab-btn" id="tab-sb" onclick="switchTab('storyboard')">
+    分镜板
+    <span class="tab-count" id="shot-count-badge" style="display:none">0</span>
+  </button>
+</div>
+
+<!-- INPUT PANEL -->
+<div id="panel-input" class="main fade-in">
+  <div class="input-grid">
+
+    <!-- Left -->
+    <div>
+      <div class="label">剧本内容</div>
+      <textarea id="script-input" placeholder="在这里粘贴剧本……
+
+支持任何格式：
+• 标准剧本（场景说明 + 对白）
+• 故事梗概或情节描述
+• 小说段落
+• 简单场景列表
+
+工具会自动识别关键画面，生成专业分镜方案。"></textarea>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0 20px;">
+        <button class="btn-outline" onclick="loadSample()" style="font-size:12px;padding:6px 14px;">
+          ＋ 加载示例剧本
+        </button>
+        <span id="char-count" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink3)">0 字</span>
+      </div>
+
+      <div class="label">画面风格</div>
+      <div class="chips" id="style-chips"></div>
+
+      <div class="label">分镜数量</div>
+      <div class="chips" id="count-chips"></div>
+
+      <div id="error-box" class="err" style="display:none"></div>
+
+      <button class="btn-primary" id="parse-btn" onclick="parseScript()" style="margin-top:8px;">
+        <span id="parse-icon">✦</span>
+        <span id="parse-text">解析剧本 · 生成分镜方案</span>
+      </button>
+      <div class="progress-wrap" id="parse-progress" style="display:none">
+        <div class="progress-bar" id="parse-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <div>
+        <div class="label">参考图片（可选）</div>
+        <div class="upload-zone" id="upload-zone"
+             onclick="document.getElementById('ref-input').click()"
+             ondragover="dragOver(event)" ondragleave="dragLeave(event)"
+             ondrop="handleDrop(event)">
+          <div class="upload-icon">⊕</div>
+          <div class="upload-label">上传人物 / 场景参考图</div>
+          <div class="upload-sub">AI 会分析外貌特征并融入分镜提示词<br>支持 JPG · PNG · WEBP</div>
+        </div>
+        <input type="file" id="ref-input" accept="image/*" multiple style="display:none" onchange="handleRefUpload(event)">
+        <div class="ref-grid" id="ref-grid"></div>
+      </div>
+
+      <div class="tips-card">
+        <div class="label" style="margin-bottom:12px;">使用说明</div>
+        <div id="tips-list">
+          <div class="tip-row"><span class="tip-num">01</span><span class="tip-text">粘贴剧本或场景描述</span></div>
+          <div class="tip-row"><span class="tip-num">02</span><span class="tip-text">可上传角色 / 场景参考图</span></div>
+          <div class="tip-row"><span class="tip-num">03</span><span class="tip-text">选择画风和分镜数量</span></div>
+          <div class="tip-row"><span class="tip-num">04</span><span class="tip-text">点击解析 → 跳转分镜板</span></div>
+          <div class="tip-row"><span class="tip-num">05</span><span class="tip-text">为每个镜头选择视角后生成图像</span></div>
+          <div class="tip-row"><span class="tip-num">06</span><span class="tip-text">右键图片可保存到本地</span></div>
+        </div>
+      </div>
+
+      <!-- API Key 设置 -->
+      <div style="background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);">
+        <div class="label" style="margin-bottom:12px;">图像生成服务</div>
+
+        <!-- Provider 选择 -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;" id="provider-btns">
+          <button onclick="setProvider('pollinations')" id="btn-pollinations"
+            style="padding:7px 4px;border-radius:7px;border:1.5px solid var(--border);
+                   background:var(--bg);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink3);">
+            🌐 免费<br><span style="font-size:10px;font-weight:400;">无需 Key</span>
+          </button>
+          <button onclick="setProvider('huggingface')" id="btn-huggingface"
+            style="padding:7px 4px;border-radius:7px;border:1.5px solid var(--border);
+                   background:var(--bg);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink3);">
+            🤗 HuggingFace<br><span style="font-size:10px;font-weight:400;">邮箱注册免费</span>
+          </button>
+          <button onclick="setProvider('siliconflow')" id="btn-siliconflow"
+            style="padding:7px 4px;border-radius:7px;border:1.5px solid var(--border);
+                   background:var(--bg);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink3);">
+            🇨🇳 硅基流动<br><span style="font-size:10px;font-weight:400;">手机号注册</span>
+          </button>
+          <button onclick="setProvider('together')" id="btn-together"
+            style="padding:7px 4px;border-radius:7px;border:1.5px solid var(--border);
+                   background:var(--bg);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink3);">
+            ✉️ Together AI<br><span style="font-size:10px;font-weight:400;">邮箱注册</span>
+          </button>
+          <button onclick="setProvider('jimeng')" id="btn-jimeng"
+            style="padding:7px 4px;border-radius:7px;border:1.5px solid var(--border);
+                   background:var(--bg);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--ink3);">
+            🎬 即梦<br><span style="font-size:10px;font-weight:400;">剪映官方</span>
+          </button>
+        </div>
+
+        <!-- Key 输入框（pollinations 时隐藏）-->
+        <div id="key-input-wrap">
+          <textarea id="img-api-key"
+            placeholder="粘贴 API Key…"
+            style="width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;
+                   color:var(--ink);font-family:'DM Mono',monospace;font-size:11px;padding:9px 12px;
+                   outline:none;transition:border-color .2s;min-height:60px;resize:vertical;"
+            onfocus="this.style.borderColor='var(--accent)'"
+            onblur="this.style.borderColor='var(--border)'"
+            oninput="saveProviderKey(this.value)"
+          ></textarea>
+        </div>
+
+        <!-- 说明文字 -->
+        <div id="provider-desc" style="font-size:11px;color:var(--ink3);margin-top:8px;line-height:1.8;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STORYBOARD PANEL -->
+<div id="panel-storyboard" class="main fade-in" style="display:none">
+
+  <div class="sb-toolbar" id="sb-toolbar" style="display:none">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;">
+      <div class="sb-stat">共 <strong id="stat-total">0</strong> 个镜头</div>
+      <div class="sb-stat">已生成 <strong id="stat-done">0</strong></div>
+      <div class="sb-stat" id="stat-gen" style="display:none;color:var(--accent)">⟳ 生成中…</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn-outline" onclick="switchTab('input')" style="font-size:12px;">← 编辑剧本</button>
+      <button class="btn-blue" id="gen-all-btn" onclick="generateAll()">✦ 一键生成全部</button>
+    </div>
+  </div>
+
+  <div id="sb-empty" class="empty">
+    <div class="empty-icon">✦</div>
+    <div class="empty-title">暂无分镜内容</div>
+    <div class="empty-sub">请先在「剧本输入」中解析剧本</div>
+    <button class="btn-outline" onclick="switchTab('input')" style="margin-top:8px;">前往输入</button>
+  </div>
+
+  <div id="shots-container"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STYLES = [
+  { id:'cinematic',  label:'电影写实',  en:'cinematic photorealistic film storyboard, dramatic lighting' },
+  { id:'sketch',     label:'手绘草图',  en:'pencil sketch storyboard illustration, hand-drawn black and white' },
+  { id:'anime',      label:'动漫风格',  en:'anime illustration style, vibrant colors, manga storyboard' },
+  { id:'noir',       label:'黑色电影',  en:'film noir, high contrast black and white, dark dramatic shadows' },
+  { id:'watercolor', label:'水彩插画',  en:'watercolor illustration, soft washes, artistic storyboard' },
+  { id:'comic',      label:'漫画分格',  en:'comic book style, bold lines, cel shading, graphic novel panel' },
+];
+const COUNTS = [
+  { id:'4',  label:'4 镜' },
+  { id:'6',  label:'6 镜' },
+  { id:'8',  label:'8 镜' },
+  { id:'12', label:'12 镜' },
+];
+const ANGLES = [
+  { id:'close_up',      label:'特写',  icon:'◉', en:'extreme close-up shot' },
+  { id:'medium_close',  label:'近景',  icon:'◎', en:'medium close-up shot' },
+  { id:'medium',        label:'中景',  icon:'○', en:'medium shot' },
+  { id:'wide',          label:'全景',  icon:'□', en:'wide shot' },
+  { id:'extreme_wide',  label:'远景',  icon:'⬜', en:'extreme wide establishing shot' },
+  { id:'birds_eye',     label:'俯视',  icon:'↓', en:"bird's eye view overhead shot" },
+  { id:'low_angle',     label:'仰视',  icon:'↑', en:"low angle worm's eye view" },
+  { id:'over_shoulder', label:'过肩',  icon:'⌒', en:'over the shoulder shot' },
+];
+
+let selectedStyle = 'cinematic';
+let selectedCount = '6';
+let shots = [];
+let refImages = [];
+
+(function init(){
+  const sc = document.getElementById('style-chips');
+  STYLES.forEach(s=>{
+    const b = document.createElement('button');
+    b.className='chip'+(s.id===selectedStyle?' active':'');
+    b.textContent=s.label;
+    b.onclick=()=>{ selectedStyle=s.id; sc.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); };
+    sc.appendChild(b);
+  });
+  const cc = document.getElementById('count-chips');
+  COUNTS.forEach(c=>{
+    const b = document.createElement('button');
+    b.className='chip'+(c.id===selectedCount?' active':'');
+    b.textContent=c.label;
+    b.onclick=()=>{ selectedCount=c.id; cc.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active'); };
+    cc.appendChild(b);
+  });
+  document.getElementById('script-input').addEventListener('input',function(){
+    document.getElementById('char-count').textContent=this.value.length+' 字';
+  });
+  // 初始化图像服务商选择器
+  setTimeout(initProviderUI, 100);
+})();
+
+function switchTab(name){
+  document.getElementById('panel-input').style.display=name==='input'?'block':'none';
+  document.getElementById('panel-storyboard').style.display=name==='storyboard'?'block':'none';
+  document.getElementById('tab-input').classList.toggle('active',name==='input');
+  document.getElementById('tab-sb').classList.toggle('active',name==='storyboard');
+}
+
+function dragOver(e){ e.preventDefault(); document.getElementById('upload-zone').classList.add('over'); }
+function dragLeave(){ document.getElementById('upload-zone').classList.remove('over'); }
+function handleDrop(e){ e.preventDefault(); dragLeave(); handleRefUpload({target:{files:e.dataTransfer.files}}); }
+
+function handleRefUpload(e){
+  Array.from(e.target.files).forEach(file=>{
+    if(!file.type.startsWith('image/')) return;
+    const r=new FileReader();
+    r.onload=ev=>{
+      refImages.push({name:file.name,type:file.type,data:ev.target.result.split(',')[1],preview:ev.target.result});
+      renderRefGrid();
+    };
+    r.readAsDataURL(file);
+  });
+}
+function renderRefGrid(){
+  const g=document.getElementById('ref-grid'); g.innerHTML='';
+  refImages.forEach((img,i)=>{
+    const w=document.createElement('div'); w.className='ref-thumb';
+    w.innerHTML=`<img src="${img.preview}" alt="${img.name}"><button class="ref-del" onclick="removeRef(${i})">×</button>`;
+    g.appendChild(w);
+  });
+}
+function removeRef(i){ refImages.splice(i,1); renderRefGrid(); }
+
+function loadSample(){
+  document.getElementById('script-input').value=`第一幕：清晨的咖啡馆
+
+街道上，薄雾弥漫。老式咖啡馆的灯光在雾中晕开。
+
+李明（30岁，黑色风衣）推开玻璃门，铃铛轻响。他在靠窗的位置坐下，窗外雨水顺着玻璃流淌。
+
+李明：（轻声）还是老地方。
+
+服务员端来咖啡，李明凝视杯中倒影，若有所思。
+
+突然，门口出现一个熟悉的身影——陈晓（28岁，红色大衣，湿发）。
+
+两人目光相遇，时间仿佛凝固。陈晓走近，在对面坐下。
+
+陈晓：三年了。
+
+李明抬起头，看着她，嘴角浮现一丝苦涩的笑。`;
+  document.getElementById('char-count').textContent=document.getElementById('script-input').value.length+' 字';
+}
+
+// ── Pollinations GET（最稳定）
+async function pollinationsGET(systemPrompt, userPrompt, model='openai') {
+  const combined = systemPrompt + '\n\n' + userPrompt;
+  const url = `https://text.pollinations.ai/${encodeURIComponent(combined)}?model=${model}&seed=${Math.floor(Math.random()*9999)}&json=true&private=true`;
+  const resp = await fetch(url, { signal: AbortSignal.timeout(25000) });
+  if (!resp.ok) throw new Error(resp.status);
+  return resp.text();
+}
+
+// ── Pollinations POST
+async function pollinationsPOST(systemPrompt, userPrompt, model='openai') {
+  const resp = await fetch('https://text.pollinations.ai/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(25000),
+    body: JSON.stringify({
+      messages: [{role:'system',content:systemPrompt},{role:'user',content:userPrompt}],
+      model, seed: Math.floor(Math.random()*9999), jsonMode: true, private: true,
+    })
+  });
+  if (!resp.ok) throw new Error(resp.status);
+  return resp.text();
+}
+
+// ── 本地兜底：不依赖任何 API，直接从剧本文本提取分镜
+function localFallbackParse(script, count, styleEn) {
+  const lines = script.split('\n').map(s=>s.trim()).filter(Boolean);
+  const shots = [];
+  const anglePool = ['wide','medium','close_up','medium_close','over_shoulder','low_angle','birds_eye','extreme_wide'];
+  // 提取对白
+  const dialogueReg = /[:：](.{2,30})/;
+  // 把文本均匀分成 count 段
+  const chunkSize = Math.ceil(lines.length / count);
+  for (let i = 0; i < count; i++) {
+    const chunk = lines.slice(i * chunkSize, (i+1) * chunkSize);
+    const text  = chunk.join(' ');
+    const dlg   = chunk.map(l => { const m = l.match(dialogueReg); return m ? m[1].trim() : ''; }).find(Boolean) || '';
+    const scene = text.slice(0, 18).replace(/[。，,.]/g,'') || `场景 ${i+1}`;
+    const prompt = `Scene ${i+1}: ${text.slice(0,120).replace(/[\u4e00-\u9fa5]/g, c=>' ')}, ${styleEn}, cinematic composition, professional lighting, high quality`;
+    shots.push({
+      id: i+1,
+      scene,
+      prompt,
+      dialogue: dlg,
+      angle: anglePool[i % anglePool.length],
+      duration: '3秒',
+    });
+  }
+  return { shots };
+}
+
+// ── 主解析流程：API → 失败 → 本地兜底
+async function callWithFallback(systemPrompt, userPrompt, setStatus) {
+  const tries = [
+    () => pollinationsGET(systemPrompt, userPrompt, 'openai'),
+    () => pollinationsGET(systemPrompt, userPrompt, 'openai-large'),
+    () => pollinationsPOST(systemPrompt, userPrompt, 'openai'),
+    () => pollinationsPOST(systemPrompt, userPrompt, 'mistral'),
+  ];
+  for (let i = 0; i < tries.length; i++) {
+    try {
+      setStatus(`正在连接 AI 服务（第 ${i+1}/${tries.length} 次）…`);
+      const text = await tries[i]();
+      if (text && text.includes('"shots"')) return JSON.parse(text.replace(/```json|```/g,'').trim());
+    } catch(e) {
+      console.warn(`尝试 ${i+1} 失败:`, e.message);
+      if (i < tries.length - 1) await new Promise(r => setTimeout(r, 2000));
+    }
+  }
+  return null; // 触发本地兜底
+}
+
+async function parseScript(){
+  const script = document.getElementById('script-input').value.trim();
+  if (!script) { showError('请输入剧本内容'); return; }
+  setParseLoading(true); hideError(); shots = [];
+
+  const styleObj = STYLES.find(s => s.id === selectedStyle);
+  const count    = parseInt(selectedCount);
+  const refNote  = refImages.length > 0 ? `（用户上传了${refImages.length}张参考图，请在prompt中融入这些视觉特征）` : '';
+
+  const systemPrompt = `你是专业的好莱坞分镜师。将剧本拆解为分镜方案，只返回JSON，不要任何解释或markdown代码块。`;
+  const userPrompt   = `请将以下剧本拆解为${count}个分镜。${refNote}
+
+剧本：
+${script}
+
+返回JSON（必须是合法JSON）：
+{"shots":[{"id":1,"scene":"场景简述15字内","prompt":"detailed English prompt 60-80 words describing scene characters lighting mood, ${styleObj.en}","dialogue":"台词或空字符串","angle":"medium","duration":"3秒"}]}
+
+angle只能是: close_up/medium_close/medium/wide/extreme_wide/birds_eye/low_angle/over_shoulder`;
+
+  animateProgress(0, 80, 8000);
+
+  const setStatus = (msg) => {
+    const t = document.getElementById('parse-text');
+    if (t) t.textContent = msg;
+  };
+
+  let parsed = null;
+  try {
+    parsed = await callWithFallback(systemPrompt, userPrompt, setStatus);
+  } catch(e) {
+    console.warn('callWithFallback error:', e);
+  }
+
+  // 所有 API 失败 → 本地兜底
+  if (!parsed || !parsed.shots || !parsed.shots.length) {
+    setStatus('AI 服务不可用，使用本地快速解析…');
+    await new Promise(r => setTimeout(r, 800));
+    parsed = localFallbackParse(script, count, styleObj.en);
+    showToast('⚠ AI 服务暂时不可用，已使用本地解析（图像仍可正常生成）');
+  }
+
+  animateProgress(80, 100, 400);
+  shots = parsed.shots.map(s => ({...s, angle: s.angle||'medium', imageUrl: null, isGenerating: false, failed: false}));
+  renderStoryboard();
+  setTimeout(() => { switchTab('storyboard'); setParseLoading(false); }, 500);
+}
+
+function setParseLoading(on){
+  const btn=document.getElementById('parse-btn');
+  const icon=document.getElementById('parse-icon');
+  const text=document.getElementById('parse-text');
+  const prog=document.getElementById('parse-progress');
+  btn.disabled=on;
+  if(on){
+    icon.innerHTML='<div class="spin" style="width:16px;height:16px;border-width:2px;display:inline-block;border-top-color:white;border-color:rgba(255,255,255,0.3)"></div>';
+    text.textContent='AI 正在分析剧本…';
+    prog.style.display='block';
+  } else {
+    icon.textContent='✦'; text.textContent='解析剧本 · 生成分镜方案';
+    prog.style.display='none';
+  }
+}
+
+let progTimer;
+function animateProgress(from,to,dur){
+  clearInterval(progTimer);
+  const bar=document.getElementById('parse-bar');
+  let cur=from, step=(to-from)/(dur/50);
+  bar.style.width=from+'%';
+  progTimer=setInterval(()=>{ cur+=step; if(cur>=to){cur=to;clearInterval(progTimer);} bar.style.width=cur+'%'; },50);
+}
+
+function renderStoryboard(){
+  const container=document.getElementById('shots-container');
+  const empty=document.getElementById('sb-empty');
+  const toolbar=document.getElementById('sb-toolbar');
+  const badge=document.getElementById('shot-count-badge');
+  container.innerHTML='';
+  if(!shots.length){ empty.style.display='flex'; toolbar.style.display='none'; badge.style.display='none'; return; }
+  empty.style.display='none'; toolbar.style.display='flex';
+  badge.style.display='inline-block'; badge.textContent=shots.length;
+  document.getElementById('stat-total').textContent=shots.length;
+  updateStats();
+  shots.forEach((_,i)=>{ container.appendChild(buildShotCard(_,i)); });
+}
+
+function buildShotCard(shot,idx){
+  const card=document.createElement('div');
+  card.className='shot-card fade-in'; card.id='card-'+idx;
+  const anglesHtml=ANGLES.map(a=>`<button class="angle-btn ${shot.angle===a.id?'active':''}" onclick="setAngle(${idx},'${a.id}')"><span style="font-size:10px">${a.icon}</span>${a.label}</button>`).join('');
+  const dialogueHtml=shot.dialogue?`<div class="dialogue-box"><div class="detail-label">台词</div><div class="dialogue-text">「${shot.dialogue}」</div></div>`:'';
+  card.innerHTML=`
+    <div class="shot-inner">
+      <div class="shot-num-col">
+        <div class="shot-num-label">SHOT</div>
+        <div class="shot-num-val">${String(idx+1).padStart(2,'0')}</div>
+        <div class="shot-dur">${shot.duration||'—'}</div>
+      </div>
+      <div class="img-frame" id="frame-${idx}" onclick="generateImage(${idx})">${imgPlaceholderHtml(shot)}</div>
+      <div class="shot-details">
+        <div>
+          <div class="detail-label">场景</div>
+          <div class="scene-title">${shot.scene||'—'}</div>
+        </div>
+        ${dialogueHtml}
+        <div>
+          <div class="detail-label">镜头视角</div>
+          <div class="angle-grid" id="angles-${idx}">${anglesHtml}</div>
+        </div>
+        <div class="shot-footer">
+          <button class="btn-blue" id="gen-btn-${idx}" onclick="generateImage(${idx})">
+            ${shot.imageUrl?'重新生成':'生成图像'}
+          </button>
+        </div>
+      </div>
+    </div>`;
+  return card;
+}
+
+function imgPlaceholderHtml(shot){
+  if(shot.isGenerating) return `<div class="img-placeholder shimmer"><div class="spin"></div><div class="img-ph-text" style="color:var(--ink3)">生成中…</div></div>`;
+  if(shot.imageUrl) return `<img src="${shot.imageUrl}" alt="${shot.scene}" loading="lazy">`;
+  if(shot.failed) return `<div class="img-placeholder" style="background:#fff5f5;padding:16px;text-align:center"><div class="img-ph-icon" style="color:var(--red)">⚠</div><div class="img-ph-text" style="color:var(--red);margin-bottom:6px">点击重试</div><div style="font-size:10px;color:#c06060;font-family:'DM Mono',monospace;word-break:break-all;max-width:180px;line-height:1.4">${shot.errorMsg||''}</div></div>`;
+  return `<div class="img-placeholder"><div class="img-ph-icon">＋</div><div class="img-ph-text">点击生成</div></div>`;
+}
+
+function updateFrame(idx){
+  const frame=document.getElementById('frame-'+idx); if(!frame) return;
+  frame.innerHTML=imgPlaceholderHtml(shots[idx]);
+  const btn=document.getElementById('gen-btn-'+idx);
+  if(btn) btn.textContent=shots[idx].isGenerating?'生成中…':shots[idx].imageUrl?'重新生成':'生成图像';
+}
+
+// ════ 多服务商图像生成 ════
+
+let currentProvider = 'pollinations';
+
+const PROVIDER_INFO = {
+  pollinations: {
+    label: '免费 Pollinations',
+    desc: '无需 API Key，完全免费，但速度较慢、偶有失败。',
+    needKey: false,
+  },
+  huggingface: {
+    label: 'Hugging Face',
+    desc: '邮箱注册即可，免费额度每天可用，稳定可靠。<br><a href="https://huggingface.co/settings/tokens" target="_blank" style="color:var(--accent);font-weight:500;">→ 注册获取 Token</a>',
+    needKey: true, placeholder: 'hf_xxxxxxxxxxxxxxxxxxxxxxxx',
+  },
+  siliconflow: {
+    label: '硅基流动',
+    desc: '国内服务器，速度极快（3~5秒/张），新用户赠送额度。<br><a href="https://siliconflow.cn" target="_blank" style="color:var(--accent);font-weight:500;">→ 手机号注册获取 Key</a>',
+    needKey: true, placeholder: 'sk-xxxxxxxxxxxxxxxx',
+  },
+  together: {
+    label: 'Together AI',
+    desc: '邮箱注册，送 $5 免费额度，海外访问流畅。<br><a href="https://api.together.ai" target="_blank" style="color:var(--accent);font-weight:500;">→ 邮箱注册获取 Key</a>',
+    needKey: true, placeholder: 'xxxxxxxxxxxxxxxxxxxxxxxx',
+  },
+  fal: {
+    label: 'fal.ai',
+    desc: 'Google 一键登录，生成质量高。<br><a href="https://fal.ai/dashboard/keys" target="_blank" style="color:var(--accent);font-weight:500;">→ Google 登录获取 Key</a>',
+    needKey: true, placeholder: 'xxxxxxxx-xxxx-xxxx-xxxx:xxxxxxxx',
+  },
+  jimeng: {
+    label: '即梦 Jimeng',
+    desc: '剪映官方 AI 绘图，质量优秀速度快。<br><strong style="color:var(--ink);">获取 Cookie 步骤：</strong><br>1. 访问 <a href="https://jimeng.jianying.com" target="_blank" style="color:var(--accent);">即梦官网</a> 并登录<br>2. 按 Command+Option+I 打开开发者工具<br>3. 切换到 Application 标签 → Cookies<br>4. 复制完整的 Cookie 值粘贴到下方输入框',
+    needKey: true,
+    placeholder: 'sessionid=xxx; sid_guard=xxx; uid_tt=xxx; ttwid=xxx; ...',
+  },
+};
+
+function setProvider(name) {
+  currentProvider = name;
+  try { localStorage.setItem('img_provider', name); } catch(e){}
+  // 更新按钮样式
+  Object.keys(PROVIDER_INFO).forEach(k => {
+    const b = document.getElementById('btn-' + k);
+    if (!b) return;
+    const active = k === name;
+    b.style.borderColor   = active ? 'var(--accent)' : 'var(--border)';
+    b.style.background    = active ? '#fff4f1'       : 'var(--bg)';
+    b.style.color         = active ? 'var(--accent)' : 'var(--ink3)';
+    b.style.fontWeight    = active ? '600'           : '500';
+  });
+  const info = PROVIDER_INFO[name];
+  const wrap = document.getElementById('key-input-wrap');
+  const inp  = document.getElementById('img-api-key');
+  const desc = document.getElementById('provider-desc');
+  if (wrap) wrap.style.display = info.needKey ? 'block' : 'none';
+  if (inp && info.placeholder) {
+    inp.placeholder = info.placeholder;
+    // restore saved key for this provider
+    try { inp.value = localStorage.getItem('key_' + name) || ''; } catch(e){}
+  }
+  if (desc) desc.innerHTML = info.desc;
+}
+
+function saveProviderKey(val) {
+  try { localStorage.setItem('key_' + currentProvider, val); } catch(e){}
+}
+
+function getProviderKey() {
+  const inp = document.getElementById('img-api-key');
+  try { return localStorage.getItem('key_' + currentProvider) || (inp ? inp.value : ''); }
+  catch(e) { return inp ? inp.value : ''; }
+}
+
+function initProviderUI() {
+  try {
+    const saved = localStorage.getItem('img_provider') || 'pollinations';
+    setProvider(saved);
+  } catch(e) { setProvider('pollinations'); }
+}
+
+// ── 各服务商生成函数 ──
+
+async function generateViaSiliconFlow(prompt, key) {
+  const r = await fetch('https://api.siliconflow.cn/v1/images/generations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model: 'Pro/black-forest-labs/FLUX.1-schnell', prompt, image_size: '768x432', num_inference_steps: 4, num_images: 1 }),
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!r.ok) { const e = await r.json().catch(()=>{}); throw new Error((e&&e.message)||'SF '+r.status); }
+  const d = await r.json();
+  return d.images?.[0]?.url;
+}
+
+async function generateViaTogether(prompt, key) {
+  const r = await fetch('https://api.together.xyz/v1/images/generations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model: 'black-forest-labs/FLUX.1-schnell-Free', prompt, width: 768, height: 432, steps: 4, n: 1 }),
+    signal: AbortSignal.timeout(40000),
+  });
+  if (!r.ok) { const e = await r.json().catch(()=>{}); throw new Error((e&&e.error&&e.error.message)||'Together '+r.status); }
+  const d = await r.json();
+  return d.data?.[0]?.url;
+}
+
+async function generateViaFal(prompt, key) {
+  // fal.ai REST API
+  const endpoints = [
+    'https://fal.run/fal-ai/flux/schnell',
+    'https://fal.run/fal-ai/fast-lightning-sdxl',
+  ];
+  let lastErr = '';
+  for (const endpoint of endpoints) {
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Key ' + key,
+        },
+        body: JSON.stringify({
+          prompt,
+          image_size: { width: 768, height: 432 },
+          num_inference_steps: 4,
+          num_images: 1,
+        }),
+        signal: AbortSignal.timeout(60000),
+      });
+      const text = await resp.text();
+      if (!resp.ok) {
+        lastErr = `HTTP ${resp.status}: ${text.slice(0,120)}`;
+        continue;
+      }
+      const data = JSON.parse(text);
+      const url = data.images?.[0]?.url;
+      if (url) return url;
+      lastErr = '返回数据: ' + text.slice(0,80);
+    } catch(e) {
+      lastErr = e.message;
+    }
+  }
+  throw new Error(lastErr || 'fal.ai 请求失败');
+}
+
+async function generateViaHuggingFace(prompt, key) {
+  // 使用 HF Inference API + FLUX.1-schnell 模型
+  const resp = await fetch('https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + key,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      inputs: prompt,
+      parameters: {
+        width: 768,
+        height: 432,
+        num_inference_steps: 4,
+      }
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!resp.ok) {
+    const e = await resp.text().catch(()=>'');
+    throw new Error(e.slice(0, 100) || ('HF error ' + resp.status));
+  }
+  // HF 返回的是图片 blob
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  return url;
+}
+
+async function generateViaJimeng(prompt, cookie) {
+  // 生成 UUID
+  const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+
+  const submitId = uuid();
+  const componentId = uuid();
+  const timestamp = Date.now();
+
+  // 构建 draft_content（简化版，只包含必要字段）
+  const draftContent = {
+    type: "draft",
+    id: uuid(),
+    min_version: "3.0.2",
+    version: "3.3.12",
+    main_component_id: componentId,
+    component_list: [{
+      type: "image_base_component",
+      id: componentId,
+      min_version: "3.0.2",
+      aigc_mode: "workbench",
+      metadata: {
+        type: "",
+        id: uuid(),
+        created_platform: 3,
+        created_time_in_ms: String(timestamp),
+      },
+      generate_type: "generate",
+      abilities: {
+        type: "",
+        id: uuid(),
+        generate: {
+          type: "",
+          id: uuid(),
+          core_param: {
+            type: "",
+            id: uuid(),
+            model: "high_aes_general_v50",
+            prompt: prompt,
+            negative_prompt: "",
+            seed: Math.floor(Math.random() * 2147483647),
+            sample_strength: 0.5,
+            image_ratio: 1,
+            large_image_info: {
+              type: "",
+              id: uuid(),
+              height: 2048,
+              width: 2048,
+              resolution_type: "2k"
+            },
+            intelligent_ratio: false,
+            generate_type: 0
+          }
+        },
+        gen_option: {
+          type: "",
+          id: uuid(),
+          generate_all: false
+        }
+      }
+    }]
+  };
+
+  // 构建请求体
+  const body = {
+    extend: {
+      root_model: "high_aes_general_v50",
+      workspace_id: 0
+    },
+    submit_id: submitId,
+    draft_content: JSON.stringify(draftContent),
+    metrics_extra: JSON.stringify({
+      promptSource: "custom",
+      generateCount: 1,
+      enterFrom: "click",
+      position: "page_bottom_box",
+      generateId: submitId,
+      isRegenerate: false
+    })
+  };
+
+  // 发送请求
+  const resp = await fetch('https://jimeng.jianying.com/mweb/v1/aigc_draft/generate?aid=513695&device_platform=web&region=cn', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Cookie': cookie,
+      'device-time': String(Math.floor(Date.now() / 1000)),
+      'appid': '513695',
+      'origin': 'https://jimeng.jianying.com',
+      'referer': 'https://jimeng.jianying.com/ai-tool/generate',
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text().catch(() => '');
+    throw new Error(`Jimeng ${resp.status}: ${text.slice(0, 100)}`);
+  }
+
+  const data = await resp.json();
+  console.log('即梦响应:', data); // 调试用
+
+  // 响应格式需要根据实际情况调整
+  // 可能的路径：data.data.image_url 或 data.result.url 等
+  const imageUrl = data?.data?.image_url || data?.result?.url || data?.url;
+
+  if (!imageUrl) {
+    throw new Error('即梦返回数据中未找到图片 URL: ' + JSON.stringify(data).slice(0, 200));
+  }
+
+  return imageUrl;
+}
+
+async function generateViaPollinations(prompt, attempt) {
+  return new Promise((resolve, reject) => {
+    const seed = Math.floor(Math.random()*999999);
+    const url  = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=432&seed=${seed}&nologo=true&nofeed=true&private=true`;
+    const timer = setTimeout(() => reject(new Error('timeout')), 30000);
+    const img = new Image();
+    img.onload  = () => { clearTimeout(timer); resolve(url); };
+    img.onerror = () => { clearTimeout(timer); reject(new Error('load error')); };
+    img.src = url;
+  });
+}
+
+// ── 主入口 ──
+async function generateImage(idx, attempt=0) {
+  if (shots[idx].isGenerating && attempt === 0) return;
+  const MAX = 3;
+  const shot = shots[idx];
+  const angle    = ANGLES.find(a=>a.id===shot.angle) || ANGLES[2];
+  const styleObj = STYLES.find(s=>s.id===selectedStyle) || STYLES[0];
+  const prompt   = `${shot.prompt.slice(0,220)}, ${angle.en}, ${styleObj.en}, cinematic, high quality`;
+
+  shots[idx].isGenerating = true;
+  shots[idx].failed = false;
+  if (attempt === 0) updateFrame(idx);
+  updateStats();
+
+  const key      = getProviderKey();
+  const provider = currentProvider;
+
+  try {
+    let imgUrl;
+    if (provider === 'huggingface' && key) {
+      imgUrl = await generateViaHuggingFace(prompt, key);
+    } else if (provider === 'siliconflow' && key) {
+      imgUrl = await generateViaSiliconFlow(prompt, key);
+    } else if (provider === 'together' && key) {
+      imgUrl = await generateViaTogether(prompt, key);
+    } else if (provider === 'fal' && key) {
+      imgUrl = await generateViaFal(prompt, key);
+    } else if (provider === 'jimeng' && key) {
+      imgUrl = await generateViaJimeng(prompt, key);
+    } else {
+      imgUrl = await generateViaPollinations(prompt, attempt);
+    }
+    if (!imgUrl) throw new Error('返回 URL 为空');
+    shots[idx].imageUrl = imgUrl;
+    shots[idx].isGenerating = false;
+    updateFrame(idx); updateStats(); checkAllDone();
+  } catch(e) {
+    console.warn(`图像 ${idx+1} 失败 (attempt ${attempt}):`, e.message);
+    if (attempt < MAX - 1) {
+      setTimeout(() => generateImage(idx, attempt + 1), 2000);
+    } else {
+      shots[idx].isGenerating = false;
+      shots[idx].failed = true;
+      shots[idx].errorMsg = e.message;
+      updateFrame(idx); updateStats();
+    }
+  }
+}
+
+function generateAll(){
+  const btn = document.getElementById('gen-all-btn');
+  btn.disabled = true;
+  // 每隔 2.5 秒发一张，避免同时请求太多导致限流
+  shots.forEach((_,i) => setTimeout(() => generateImage(i), i * 2500));
+  setTimeout(() => btn.disabled = false, shots.length * 2500 + 5000);
+}
+
+function checkAllDone(){
+  if(shots.filter(s=>s.imageUrl).length===shots.length) showToast('✓ 全部 '+shots.length+' 张分镜已生成完成！');
+}
+
+function updateStats(){
+  const done=shots.filter(s=>s.imageUrl).length;
+  const gen=shots.filter(s=>s.isGenerating).length;
+  document.getElementById('stat-done').textContent=done;
+  const sg=document.getElementById('stat-gen');
+  sg.style.display=gen>0?'block':'none';
+  if(gen>0) sg.textContent='⟳ 生成中 '+gen+' 张…';
+}
+
+function setAngle(idx,angleId){
+  shots[idx].angle=angleId; shots[idx].imageUrl=null; shots[idx].failed=false;
+  const grid=document.getElementById('angles-'+idx);
+  if(grid) grid.innerHTML=ANGLES.map(a=>`<button class="angle-btn ${shots[idx].angle===a.id?'active':''}" onclick="setAngle(${idx},'${a.id}')"><span style="font-size:10px">${a.icon}</span>${a.label}</button>`).join('');
+  updateFrame(idx);
+}
+
+function showError(msg){ const el=document.getElementById('error-box'); el.textContent='⚠ '+msg; el.style.display='block'; }
+function hideError(){ document.getElementById('error-box').style.display='none'; }
+
+let toastTimer;
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
+}
+</script>
+</body>
+</html>
